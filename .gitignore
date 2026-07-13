@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Whisper models
+*.pt
+
+# Outputs
+*.txt
+!requirements.txt
+
+# IDEs
+.vscode/
+.idea/
