@@ -21,6 +21,22 @@ pip install -r requirements.txt
 python main.py "https://www.youtube.com/watch?v=VIDEO_ID" --output transcripcion.txt
 ```
 
+## Model sizes
+
+Choose a Whisper model with `--model`:
+
+- `tiny` (default): fastest, lowest accuracy, ~75 MB
+- `base`: good balance, ~150 MB
+- `small`: better accuracy, ~500 MB
+- `medium`: high accuracy, ~1.5 GB
+- `large`: best accuracy, ~3 GB
+
+Example:
+
+```bash
+python main.py "https://www.youtube.com/watch?v=VIDEO_ID" --output transcripcion.txt --model base
+```
+
 ## Tests
 
 ```bash
