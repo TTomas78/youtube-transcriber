@@ -139,9 +139,10 @@ Tabla `jobs`:
 
 ## 9. Manejo de errores
 
-- URL inválida → `400 Bad Request` (síncrono, antes de crear el job).
-- `model` inválido → `400 Bad Request`.
-- `webhook_url` no es URL válida → `400 Bad Request`.
+- URL de YouTube inválida → `400 Bad Request` (validación custom, antes de crear el job).
+- `model` inválido → `422 Unprocessable Entity` (validación Pydantic).
+- `webhook_url` no es URL válida → `422 Unprocessable Entity` (validación Pydantic).
+- Job no encontrado → `404 Not Found`.
 - Error durante descarga/transcripción → se guarda en el job y se notifica por webhook.
 
 ## 10. Reintentos del webhook
