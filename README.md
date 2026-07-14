@@ -125,7 +125,7 @@ docker build -t youtube-to-text .
 docker-compose up
 ```
 
-La API estará disponible en `http://localhost:8000`. Los modelos de Whisper se cachean en un volumen y la base SQLite se guarda en `./jobs.db`.
+La API estará disponible en `http://localhost:8000`. Los modelos de Whisper se cachean en un volumen y la base SQLite se guarda en `./data/jobs.db`.
 
 ### Correr la API directamente con Docker
 

@@ -7,9 +7,10 @@ services:
       # Persist Whisper models between runs
       - whisper-cache:/root/.cache/whisper
       # Persist SQLite database between runs
-      - ./jobs.db:/app/jobs.db
+      - ./data:/app/data
     environment:
       - PYTHONUNBUFFERED=1
+      - YOUTUBE_TO_TEXT_DB_PATH=/app/data/jobs.db
     command: ["python", "api_main.py"]
 
 volumes:

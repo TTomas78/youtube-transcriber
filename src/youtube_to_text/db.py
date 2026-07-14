@@ -1,5 +1,6 @@
 """SQLite persistence for transcription jobs."""
 
+import os
 import sqlite3
 import uuid
 from dataclasses import dataclass
@@ -7,7 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 
-DB_PATH = Path("jobs.db")
+DB_PATH = Path(os.environ.get("YOUTUBE_TO_TEXT_DB_PATH", "jobs.db"))
 
 
 @dataclass
