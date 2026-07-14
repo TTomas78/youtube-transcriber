@@ -18,7 +18,7 @@ async def call_webhook(webhook_url: str, payload: dict) -> None:
                     json=payload,
                     timeout=30,
                 )
-                await response.raise_for_status()
+                response.raise_for_status()
                 return
             except Exception:
                 if attempt < len(RETRY_DELAYS) - 1:

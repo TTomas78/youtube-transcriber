@@ -1,6 +1,6 @@
 import httpx
 import pytest
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
 from youtube_to_text.webhook import call_webhook
 
@@ -11,7 +11,7 @@ async def test_call_webhook_success():
         mock_client = AsyncMock()
         mock_client_class.return_value.__aenter__.return_value = mock_client
         mock_response = AsyncMock()
-        mock_response.raise_for_status = AsyncMock()
+        mock_response.raise_for_status = Mock()
         mock_client.post.return_value = mock_response
 
         await call_webhook("https://example.com/webhook", {"status": "completed"})
@@ -21,7 +21,7 @@ async def test_call_webhook_success():
             json={"status": "completed"},
             timeout=30,
         )
-        mock_response.raise_for_status.assert_awaited_once()
+        mock_response.raise_for_status.assert_called_once()
 
 
 @pytest.mark.asyncio
