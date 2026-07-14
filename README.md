@@ -127,6 +127,14 @@ docker-compose up
 
 La API estará disponible en `http://localhost:8000`. Los modelos de Whisper se cachean en un volumen y la base SQLite se guarda en `./data/jobs.db`.
 
+Si el puerto 8000 ya está ocupado, usá otra variable de entorno:
+
+```bash
+YOUTUBE_TO_TEXT_PORT=8001 docker-compose up
+```
+
+La API estará en `http://localhost:8001`.
+
 ### Correr la API directamente con Docker
 
 ```bash
