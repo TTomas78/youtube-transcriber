@@ -74,3 +74,24 @@ async def test_process_job_failure(tmp_db: Path):
                 assert payload["status"] == "failed"
                 assert payload["error"] == "download failed"
                 assert payload["transcription"] is None
+
+
+@pytest.mark.asyncio
+async def test_process_job_persist_failure(tmp_db: Path):
+    with patch("youtube_to_text.api_service.update_job") as mock_update:
+        with patch("youtube_to_text.api_service.call_webhook") as mock_webhook:
+            mock_update.side_effect = Exception("database locked")
+
+            await process_job(
+                job_id="job-1",
+                url="https://www.youtube.com/watch?v=abc123",
+                model="base",
+                webhook_url="https://example.com/webhook",
+                metadata=None,
+                db_path=tmp_db,
+            )
+
+            mock_webhook.assert_awaited_once()
+            payload = mock_webhook.call_args[0][1]
+            assert payload["status"] == "failed"
+            assert "database locked" in payload["error"]

@@ -1,5 +1,6 @@
 """Business logic for processing transcription jobs."""
 
+import logging
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -9,6 +10,9 @@ from youtube_to_text.db import update_job
 from youtube_to_text.downloader import download_audio
 from youtube_to_text.transcriber import transcribe_audio
 from youtube_to_text.webhook import call_webhook
+
+
+logger = logging.getLogger(__name__)
 
 
 def _build_payload(
@@ -62,7 +66,9 @@ async def process_job(
         try:
             update_job(job_id, status="failed", error=error, db_path=db_path)
         except Exception:
-            pass  # best-effort: still notify webhook with the original error
+            logger.exception(
+                "Failed to persist job failure state for job %s", job_id
+            )  # best-effort: still notify webhook with the original error
 
     payload = _build_payload(
         job_id=job_id,
