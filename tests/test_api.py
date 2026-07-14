@@ -96,3 +96,31 @@ def test_post_transcribe_invalid_url(mock_init_db, client):
     )
 
     assert response.status_code == 400
+    assert "detail" in response.json()
+
+
+@patch("youtube_to_text.api.init_db")
+def test_post_transcribe_invalid_model(mock_init_db, client):
+    response = client.post(
+        "/transcribe",
+        json={
+            "url": "https://www.youtube.com/watch?v=abc123",
+            "model": "gigantic",
+            "webhook_url": "https://example.com/webhook",
+        },
+    )
+
+    assert response.status_code == 422
+
+
+@patch("youtube_to_text.api.init_db")
+def test_post_transcribe_missing_webhook_url(mock_init_db, client):
+    response = client.post(
+        "/transcribe",
+        json={
+            "url": "https://www.youtube.com/watch?v=abc123",
+            "model": "base",
+        },
+    )
+
+    assert response.status_code == 422

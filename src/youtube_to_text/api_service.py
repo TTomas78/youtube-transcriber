@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-from youtube_to_text.db import update_job
+from youtube_to_text.db import DB_PATH, update_job
 from youtube_to_text.downloader import download_audio
 from youtube_to_text.transcriber import transcribe_audio
 from youtube_to_text.webhook import call_webhook
@@ -46,6 +46,7 @@ async def process_job(
     db_path: Optional[Path] = None,
 ) -> None:
     """Download, transcribe, and notify webhook for a single job."""
+    db_path = db_path or DB_PATH
     status = "failed"
     transcription: Optional[str] = None
     error: Optional[str] = None

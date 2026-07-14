@@ -2,7 +2,7 @@
 
 import json
 from contextlib import asynccontextmanager
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Dict, List, Literal, Optional, Union
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException
 from fastapi.responses import JSONResponse
@@ -33,7 +33,7 @@ async def validation_exception_handler(request, exc: ValidationError):
 
 class TranscribeRequest(BaseModel):
     url: str = Field(..., description="YouTube video URL")
-    model: str = Field(default="tiny", description="Whisper model to use")
+    model: Literal["tiny", "base", "small", "medium", "large"] = Field(default="tiny", description="Whisper model to use")
     webhook_url: HttpUrl = Field(..., description="URL to call when the job finishes")
     metadata: MetadataType = Field(default=None, description="Opaque metadata echoed back in the webhook")
 
