@@ -1,7 +1,7 @@
 """Business logic for processing transcription jobs."""
 
-import json
 import tempfile
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
 
@@ -20,8 +20,6 @@ def _build_payload(
     transcription: Optional[str],
     error: Optional[str],
 ) -> dict:
-    from datetime import datetime, timezone
-
     return {
         "job_id": job_id,
         "status": status,
@@ -43,39 +41,36 @@ async def process_job(
     db_path: Optional[Path] = None,
 ) -> None:
     """Download, transcribe, and notify webhook for a single job."""
-    update_job(job_id, status="processing", db_path=db_path)
+    status = "failed"
+    transcription: Optional[str] = None
+    error: Optional[str] = None
 
     try:
+        update_job(job_id, status="processing", db_path=db_path)
         with tempfile.TemporaryDirectory() as tmp_dir:
             audio_path = download_audio(url, Path(tmp_dir))
             transcription = transcribe_audio(audio_path, model_name=model)
-
         update_job(
             job_id,
             status="completed",
             transcription=transcription,
             db_path=db_path,
         )
-        payload = _build_payload(
-            job_id=job_id,
-            status="completed",
-            url=url,
-            model=model,
-            metadata=metadata,
-            transcription=transcription,
-            error=None,
-        )
+        status = "completed"
     except Exception as exc:
-        error_msg = str(exc)
-        update_job(job_id, status="failed", error=error_msg, db_path=db_path)
-        payload = _build_payload(
-            job_id=job_id,
-            status="failed",
-            url=url,
-            model=model,
-            metadata=metadata,
-            transcription=None,
-            error=error_msg,
-        )
+        error = str(exc)
+        try:
+            update_job(job_id, status="failed", error=error, db_path=db_path)
+        except Exception:
+            pass  # best-effort: still notify webhook with the original error
 
+    payload = _build_payload(
+        job_id=job_id,
+        status=status,
+        url=url,
+        model=model,
+        metadata=metadata,
+        transcription=transcription,
+        error=error,
+    )
     await call_webhook(webhook_url, payload)

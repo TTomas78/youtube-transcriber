@@ -2,7 +2,7 @@
 
 import asyncio
 import logging
-from typing import Any
+from typing import Any, Optional
 
 import httpx
 
@@ -13,7 +13,7 @@ RETRY_DELAYS = [1, 5, 15]
 
 async def call_webhook(webhook_url: str, payload: dict[str, Any]) -> None:
     """POST `payload` to `webhook_url`, retrying on httpx errors."""
-    last_error: httpx.HTTPError | None = None
+    last_error: Optional[httpx.HTTPError] = None
     async with httpx.AsyncClient() as client:
         for attempt, delay in enumerate(RETRY_DELAYS):
             try:
