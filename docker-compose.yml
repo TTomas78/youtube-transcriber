@@ -1,0 +1,16 @@
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      # Persist Whisper models between runs
+      - whisper-cache:/root/.cache/whisper
+      # Persist SQLite database between runs
+      - ./jobs.db:/app/jobs.db
+    environment:
+      - PYTHONUNBUFFERED=1
+    command: ["python", "api_main.py"]
+
+volumes:
+  whisper-cache:

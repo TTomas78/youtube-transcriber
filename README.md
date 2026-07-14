@@ -108,3 +108,39 @@ Cuando termina, se hace `POST` a `webhook_url`:
 ```
 
 En caso de error, `status` será `"failed"`, `transcription` será `null` y `error` tendrá el mensaje.
+
+## Docker
+
+También podés correr todo con Docker.
+
+### Construir la imagen
+
+```bash
+docker build -t youtube-to-text .
+```
+
+### Correr la API con Docker Compose
+
+```bash
+docker-compose up
+```
+
+La API estará disponible en `http://localhost:8000`. Los modelos de Whisper se cachean en un volumen y la base SQLite se guarda en `./jobs.db`.
+
+### Correr la API directamente con Docker
+
+```bash
+docker run -p 8000:8000 -v whisper-cache:/root/.cache/whisper youtube-to-text
+```
+
+### Correr el CLI con Docker
+
+```bash
+docker run --rm \
+  -v whisper-cache:/root/.cache/whisper \
+  -v "$(pwd)/output:/app/output" \
+  youtube-to-text \
+  python main.py "https://www.youtube.com/watch?v=VIDEO_ID" \
+    --output /app/output/transcripcion.txt \
+    --model base
+```
