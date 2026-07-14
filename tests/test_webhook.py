@@ -31,7 +31,28 @@ async def test_call_webhook_retries_on_failure():
         mock_client_class.return_value.__aenter__.return_value = mock_client
         mock_client.post.side_effect = httpx.RequestError("connection error")
 
-        with patch("youtube_to_text.webhook.asyncio.sleep", new_callable=AsyncMock):
-            await call_webhook("https://example.com/webhook", {"status": "completed"})
+        with pytest.raises(httpx.RequestError):
+            with patch("youtube_to_text.webhook.asyncio.sleep", new_callable=AsyncMock):
+                await call_webhook("https://example.com/webhook", {"status": "completed"})
 
+        assert mock_client.post.call_count == 3
+
+
+@pytest.mark.asyncio
+async def test_call_webhook_raises_after_retries():
+    last_error = httpx.RequestError("final failure")
+    with patch("youtube_to_text.webhook.httpx.AsyncClient") as mock_client_class:
+        mock_client = AsyncMock()
+        mock_client_class.return_value.__aenter__.return_value = mock_client
+        mock_client.post.side_effect = [
+            httpx.RequestError("first failure"),
+            httpx.RequestError("second failure"),
+            last_error,
+        ]
+
+        with patch("youtube_to_text.webhook.asyncio.sleep", new_callable=AsyncMock):
+            with pytest.raises(httpx.RequestError) as exc_info:
+                await call_webhook("https://example.com/webhook", {"status": "completed"})
+
+            assert exc_info.value is last_error
         assert mock_client.post.call_count == 3
