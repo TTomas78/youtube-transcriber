@@ -1,5 +1,7 @@
 """SQLite persistence for transcription jobs."""
 
+from __future__ import annotations
+
 import sqlite3
 import uuid
 from dataclasses import dataclass
@@ -31,8 +33,9 @@ def init_db(db_path: Path = DB_PATH) -> None:
     """Create the jobs table if it does not exist."""
     db_path = Path(db_path)
     db_path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(str(db_path))
+    conn = sqlite3.connect(str(db_path), timeout=30.0)
     try:
+        conn.execute("PRAGMA journal_mode=WAL")
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS jobs (
@@ -78,7 +81,7 @@ def create_job(
         updated_at=now,
     )
 
-    conn = sqlite3.connect(str(db_path))
+    conn = sqlite3.connect(str(db_path), timeout=30.0)
     try:
         conn.execute(
             """
@@ -109,7 +112,7 @@ def create_job(
 def get_job(job_id: str, db_path: Path = DB_PATH) -> Job | None:
     """Fetch a job by id."""
     db_path = Path(db_path)
-    conn = sqlite3.connect(str(db_path))
+    conn = sqlite3.connect(str(db_path), timeout=30.0)
     try:
         row = conn.execute(
             "SELECT * FROM jobs WHERE job_id = ?", (job_id,)
@@ -132,6 +135,9 @@ def update_job(
     """Update arbitrary fields of a job and bump updated_at."""
     db_path = Path(db_path)
     allowed_fields = {"status", "transcription", "error"}
+    invalid_fields = set(kwargs) - allowed_fields
+    if invalid_fields:
+        raise ValueError(f"Invalid fields for update: {sorted(invalid_fields)}")
     fields = {k: v for k, v in kwargs.items() if k in allowed_fields}
     if not fields:
         return
@@ -139,7 +145,7 @@ def update_job(
     set_clause = ", ".join(f"{key} = ?" for key in fields)
     values = list(fields.values()) + [_now(), job_id]
 
-    conn = sqlite3.connect(str(db_path))
+    conn = sqlite3.connect(str(db_path), timeout=30.0)
     try:
         conn.execute(
             f"UPDATE jobs SET {set_clause}, updated_at = ? WHERE job_id = ?",
