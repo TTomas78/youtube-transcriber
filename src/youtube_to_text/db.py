@@ -1,12 +1,11 @@
 """SQLite persistence for transcription jobs."""
 
-from __future__ import annotations
-
 import sqlite3
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Optional
 
 DB_PATH = Path("jobs.db")
 
@@ -18,9 +17,9 @@ class Job:
     url: str
     model: str
     webhook_url: str
-    metadata: str | None
-    transcription: str | None
-    error: str | None
+    metadata: Optional[str]
+    transcription: Optional[str]
+    error: Optional[str]
     created_at: str
     updated_at: str
 
@@ -61,7 +60,7 @@ def create_job(
     url: str,
     model: str,
     webhook_url: str,
-    metadata: str | None = None,
+    metadata: Optional[str] = None,
     db_path: Path = DB_PATH,
 ) -> Job:
     """Insert a new pending job and return it."""
@@ -109,13 +108,15 @@ def create_job(
     return job
 
 
-def get_job(job_id: str, db_path: Path = DB_PATH) -> Job | None:
+def get_job(job_id: str, db_path: Path = DB_PATH) -> Optional[Job]:
     """Fetch a job by id."""
     db_path = Path(db_path)
     conn = sqlite3.connect(str(db_path), timeout=30.0)
     try:
         row = conn.execute(
-            "SELECT * FROM jobs WHERE job_id = ?", (job_id,)
+            "SELECT job_id, status, url, model, webhook_url, metadata, "
+            "transcription, error, created_at, updated_at FROM jobs WHERE job_id = ?",
+            (job_id,),
         ).fetchone()
     finally:
         conn.close()
@@ -147,10 +148,12 @@ def update_job(
 
     conn = sqlite3.connect(str(db_path), timeout=30.0)
     try:
-        conn.execute(
+        cursor = conn.execute(
             f"UPDATE jobs SET {set_clause}, updated_at = ? WHERE job_id = ?",
             values,
         )
+        if cursor.rowcount == 0:
+            raise LookupError(f"Job not found: {job_id}")
         conn.commit()
     finally:
         conn.close()

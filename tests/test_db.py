@@ -61,3 +61,8 @@ def test_update_job(tmp_db: Path):
     fetched = get_job(job.job_id, db_path=tmp_db)
     assert fetched.status == "completed"
     assert fetched.transcription == "hello"
+
+
+def test_update_job_not_found(tmp_db: Path):
+    with pytest.raises(LookupError, match="Job not found: non-existent"):
+        update_job("non-existent", status="completed", db_path=tmp_db)
