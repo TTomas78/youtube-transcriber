@@ -66,3 +66,15 @@ def test_update_job(tmp_db: Path):
 def test_update_job_not_found(tmp_db: Path):
     with pytest.raises(LookupError, match="Job not found: non-existent"):
         update_job("non-existent", status="completed", db_path=tmp_db)
+
+
+def test_update_job_invalid_fields(tmp_db: Path):
+    job = create_job(
+        url="https://www.youtube.com/watch?v=abc123",
+        model="tiny",
+        webhook_url="https://example.com/webhook",
+        db_path=tmp_db,
+    )
+
+    with pytest.raises(ValueError):
+        update_job(job.job_id, invalid_field="value", db_path=tmp_db)
