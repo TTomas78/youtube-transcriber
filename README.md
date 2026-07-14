@@ -43,3 +43,68 @@ python main.py "https://www.youtube.com/watch?v=VIDEO_ID" --output transcripcion
 ```bash
 pytest
 ```
+
+## API (webhook)
+
+También podés correr la herramienta como una API HTTP que notifica por webhook cuando termina.
+
+### Levantar el servidor
+
+```bash
+python api_main.py
+```
+
+Por defecto corre en `http://localhost:8000`.
+
+### Crear un job
+
+```bash
+curl -X POST "http://localhost:8000/transcribe" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "url": "https://www.youtube.com/watch?v=VIDEO_ID",
+    "model": "large",
+    "webhook_url": "https://tuservidor.com/webhook",
+    "metadata": { "race_id": "123" }
+  }'
+```
+
+Respuesta:
+
+```json
+{
+  "job_id": "...",
+  "status": "pending",
+  "url": "https://www.youtube.com/watch?v=VIDEO_ID",
+  "model": "large",
+  "webhook_url": "https://tuservidor.com/webhook",
+  "metadata": { "race_id": "123" },
+  "created_at": "2026-07-13T21:30:00Z",
+  "message": "Transcription job accepted"
+}
+```
+
+### Consultar estado
+
+```bash
+curl "http://localhost:8000/jobs/JOB_ID"
+```
+
+### Webhook payload
+
+Cuando termina, se hace `POST` a `webhook_url`:
+
+```json
+{
+  "job_id": "...",
+  "status": "completed",
+  "url": "https://www.youtube.com/watch?v=VIDEO_ID",
+  "model": "large",
+  "metadata": { "race_id": "123" },
+  "transcription": "texto transcrito...",
+  "error": null,
+  "completed_at": "2026-07-13T21:35:00Z"
+}
+```
+
+En caso de error, `status` será `"failed"`, `transcription` será `null` y `error` tendrá el mensaje.
