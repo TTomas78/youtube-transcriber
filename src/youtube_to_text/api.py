@@ -1,7 +1,8 @@
 """FastAPI application for the YouTube to Text API."""
 
 import json
-from typing import Any
+from contextlib import asynccontextmanager
+from typing import Any, Dict, List, Optional, Union
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException
 from fastapi.responses import JSONResponse
@@ -12,7 +13,17 @@ from youtube_to_text.db import create_job, get_job, init_db
 from youtube_to_text.exceptions import ValidationError
 from youtube_to_text.validator import validate_youtube_url
 
-app = FastAPI(title="YouTube to Text API")
+
+MetadataType = Union[Dict[str, Any], List[Any], str, int, float, bool, None]
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    init_db()
+    yield
+
+
+app = FastAPI(title="YouTube to Text API", lifespan=lifespan)
 
 
 @app.exception_handler(ValidationError)
@@ -24,7 +35,7 @@ class TranscribeRequest(BaseModel):
     url: str = Field(..., description="YouTube video URL")
     model: str = Field(default="tiny", description="Whisper model to use")
     webhook_url: HttpUrl = Field(..., description="URL to call when the job finishes")
-    metadata: Any = Field(default=None, description="Opaque metadata echoed back in the webhook")
+    metadata: MetadataType = Field(default=None, description="Opaque metadata echoed back in the webhook")
 
 
 class TranscribeResponse(BaseModel):
@@ -33,14 +44,22 @@ class TranscribeResponse(BaseModel):
     url: str
     model: str
     webhook_url: str
-    metadata: Any
+    metadata: MetadataType
     created_at: str
     message: str
 
 
-@app.on_event("startup")
-def startup() -> None:
-    init_db()
+class JobResponse(BaseModel):
+    job_id: str
+    status: str
+    url: str
+    model: str
+    webhook_url: str
+    metadata: MetadataType
+    transcription: Optional[str]
+    error: Optional[str]
+    created_at: str
+    updated_at: str
 
 
 @app.post("/transcribe", status_code=202, response_model=TranscribeResponse)
@@ -79,7 +98,7 @@ async def transcribe(
     )
 
 
-@app.get("/jobs/{job_id}")
+@app.get("/jobs/{job_id}", response_model=JobResponse)
 async def read_job(job_id: str) -> dict:
     job = get_job(job_id)
     if job is None:
