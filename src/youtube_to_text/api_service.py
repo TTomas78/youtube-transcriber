@@ -1,10 +1,11 @@
 """Business logic for processing transcription jobs."""
 
+import asyncio
 import logging
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Dict, Optional
 
 from youtube_to_text.db import update_job
 from youtube_to_text.downloader import download_audio
@@ -23,7 +24,7 @@ def _build_payload(
     metadata: Any,
     transcription: Optional[str],
     error: Optional[str],
-) -> dict:
+) -> Dict[str, Any]:
     return {
         "job_id": job_id,
         "status": status,
@@ -51,9 +52,15 @@ async def process_job(
 
     try:
         update_job(job_id, status="processing", db_path=db_path)
+
         with tempfile.TemporaryDirectory() as tmp_dir:
-            audio_path = download_audio(url, Path(tmp_dir))
-            transcription = transcribe_audio(audio_path, model_name=model)
+            audio_path = await asyncio.to_thread(
+                download_audio, url, Path(tmp_dir)
+            )
+            transcription = await asyncio.to_thread(
+                transcribe_audio, audio_path, model
+            )
+
         update_job(
             job_id,
             status="completed",
@@ -68,7 +75,7 @@ async def process_job(
         except Exception:
             logger.exception(
                 "Failed to persist job failure state for job %s", job_id
-            )  # best-effort: still notify webhook with the original error
+            )
 
     payload = _build_payload(
         job_id=job_id,
@@ -79,4 +86,8 @@ async def process_job(
         transcription=transcription,
         error=error,
     )
-    await call_webhook(webhook_url, payload)
+
+    try:
+        await call_webhook(webhook_url, payload)
+    except Exception:
+        logger.exception("Failed to deliver webhook for job %s", job_id)
